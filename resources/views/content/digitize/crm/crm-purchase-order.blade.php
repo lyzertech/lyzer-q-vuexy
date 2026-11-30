@@ -20,6 +20,60 @@
     <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 
+    <style>
+        .dt-column-search {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dt-column-search .input-group-inline {
+            position: absolute;
+            top: -30px;
+            right: 0;
+            z-index: 10;
+            width: 180px;
+        }
+        .dt-column-search input.form-control-sm {
+            font-size: 0.75rem;
+            height: 28px;
+            padding: 4px 8px;
+        }
+        .dt-column-search button.btn-sm {
+            padding: 4px 8px;
+            line-height: 1;
+        }
+        .dt-column-search .btn-outline-secondary {
+            background: #f8f9fa;
+            border: 1px solid #ced4da;
+            padding: 4px 8px;
+        }
+        .dt-column-search .btn-outline-secondary:hover {
+            background: #e9ecef;
+        }
+        .brand-filter-placeholder {
+            color: #6c757d;
+        }
+
+        /* Brand column filter styling */
+        th .brand-column-filter {
+            margin-top: 4px;
+            width: 140px;
+        }
+        th .brand-column-filter option {
+            font-size: 0.85rem;
+        }
+
+        /* Status column filter styling */
+        th .status-column-filter {
+            margin-top: 4px;
+            width: 160px;
+        }
+        th .status-column-filter option {
+            font-size: 0.8rem;
+        }
+    </style>
+
     {{-- DataTable --}}
     <div class="card">
         <div class="card-datatable table-responsive pt-0">
@@ -97,14 +151,35 @@
                         <table class="table table-bordered" id="po-table">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Brand</th>
+                                    <th>
+                                        Brand
+                                        <select class="form-select form-select-sm brand-column-filter">
+                                            <option value="">All Brands</option>
+                                        </select>
+                                    </th>
                                     <th>Principal PO Number</th>
                                     <th>Packing List</th>
                                     <th>Item</th>
                                     <th>Customer Name / PO Number</th>
                                     <th>Customer Delivery</th>
                                     <th>Principal Dispatch</th>
-                                    <th>Status</th>
+                                    <th>
+                                        Status
+                                        <select class="form-select form-select-sm status-column-filter">
+                                            <option value="">All Status</option>
+                                            <option value="PR Created">PR Created</option>
+                                            <option value="DP Received">DP Received</option>
+                                            <option value="Supplier Production">Supplier Production</option>
+                                            <option value="Delay Production">Delay Production</option>
+                                            <option value="Ready in Factory">Ready in Factory</option>
+                                            <option value="In Transit">In Transit</option>
+                                            <option value="Delay Shipment">Delay Shipment</option>
+                                            <option value="Custom Response Red">Custom Response Red</option>
+                                            <option value="Warehouse Received">Warehouse Received</option>
+                                            <option value="Delivered">Delivered</option>
+                                            <option value="Complete">Complete</option>
+                                        </select>
+                                    </th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -405,7 +480,20 @@
 
             $('#po-table').DataTable({
                 serverSide: true,
-                ajax: '{{ route('crm-purchase-order-data') }}',
+                ajax: {
+                    url: '{{ route('crm-purchase-order-data') }}',
+                    data: function(d) {
+                        const brandFilter = $('.brand-column-filter').val();
+                        const statusFilter = $('.status-column-filter').val();
+
+                        if (brandFilter) {
+                            d.brand = brandFilter;
+                        }
+                        if (statusFilter) {
+                            d.status = statusFilter;
+                        }
+                    }
+                },
                 order: [[1, 'desc']], // Order by Principal PO Number column (index 1) descending
                 columns: [{
                         data: 'brand',
@@ -1176,6 +1264,51 @@
                 $('#us-brand-filter').val('').find('option:not(:first)').remove();
                 $('#us-status-select').val('');
                 $('#us-select-all-pr').prop('checked', false);
+            });
+
+            // Load brands for filter
+            $.ajax({
+                url: '{{ route('crm-purchase-request-brands') }}',
+                method: 'GET',
+                success: function(brands) {
+                    const select = $('#brandFilter');
+                    brands.forEach(function(brand) {
+                        select.append($('<option>', {
+                            value: brand,
+                            text: brand
+                        }));
+                    });
+                }
+            });
+
+            // Populate Brand filter dropdown and handle selection
+            const brandFilterSelect = $('.brand-column-filter');
+            const statusFilterSelect = $('.status-column-filter');
+
+            // Load brands from API
+            $.ajax({
+                url: '{{ route('crm-purchase-request-brands') }}',
+                method: 'GET'
+            }).done(function(brands) {
+                brands.forEach(function(brand) {
+                    brandFilterSelect.append(new Option(brand, brand));
+                });
+            }).fail(function() {
+                console.error('Failed to load brands');
+            });
+
+            // Handle brand filter change
+            brandFilterSelect.on('change', function() {
+                if ($.fn.DataTable.isDataTable('#po-table')) {
+                    $('#po-table').DataTable().ajax.reload();
+                }
+            });
+
+            // Handle status filter change
+            statusFilterSelect.on('change', function() {
+                if ($.fn.DataTable.isDataTable('#po-table')) {
+                    $('#po-table').DataTable().ajax.reload();
+                }
             });
         });
     </script>

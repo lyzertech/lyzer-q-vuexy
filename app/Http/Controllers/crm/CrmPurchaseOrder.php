@@ -14,9 +14,21 @@ class CrmPurchaseOrder extends Controller
         return view('content.digitize.crm.crm-purchase-order');
     }
 
-    public function purchase_order_data()
+    public function purchase_order_data(Request $request)
     {
-        $purchase_requests = crm_purchase_request::orderBy('id_purchase_request', 'desc')->get();
+        $query = crm_purchase_request::orderBy('id_purchase_request', 'desc');
+
+        // Filter by brand if provided
+        if ($request->filled('brand') && $request->brand) {
+            $query->where('brand', $request->brand);
+        }
+
+        // Filter by status if provided
+        if ($request->filled('status') && $request->status) {
+            $query->where('status', $request->status);
+        }
+
+        $purchase_requests = $query->get();
 
         return DataTables::of($purchase_requests)
             ->editColumn('created_at', function ($pr) {

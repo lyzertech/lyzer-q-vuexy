@@ -20,6 +20,18 @@
     <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 
+    <style>
+        /* Status column filter styling */
+        th .status-column-filter {
+            margin-top: 4px;
+            width: 160px;
+            font-size: 0.85rem;
+        }
+        th .status-column-filter option {
+            font-size: 0.8rem;
+        }
+    </style>
+
     {{-- Summary Cards --}}
     <div class="row g-3 mb-6">
 
@@ -189,7 +201,27 @@
                                     <th>Project Name</th>
                                     <th>Item</th>
                                     <th>Quantity</th>
-                                    <th>Status</th>
+                                    <th>
+                                        Status
+                                        <select class="form-select form-select-sm status-column-filter">
+                                            <option value="">All Status</option>
+                                            <option value="PR Created">PR Created</option>
+                                            <option value="Waiting Director Approval">Waiting Director Approval</option>
+                                            <option value="Approved">Approved</option>
+                                            <option value="Rejected">Rejected</option>
+                                            <option value="DP Received">DP Received</option>
+                                            <option value="Supplier Production">Supplier Production</option>
+                                            <option value="Delay Production">Delay Production</option>
+                                            <option value="Ready in Factory">Ready in Factory</option>
+                                            <option value="Pick Up Arrangement">Pick Up Arrangement</option>
+                                            <option value="In Transit">In Transit</option>
+                                            <option value="Delay Shipment">Delay Shipment</option>
+                                            <option value="Custom Response Red">Custom Response Red</option>
+                                            <option value="Warehouse Received">Warehouse Received</option>
+                                            <option value="Delivered">Delivered</option>
+                                            <option value="Complete">Complete</option>
+                                        </select>
+                                    </th>
                                     <th>Customer Delivery</th>
                                     <th>Actions</th>
                                 </tr>
@@ -508,7 +540,15 @@
 
             $('#pr-table').DataTable({
                 serverSide: true,
-                ajax: '{{ route('crm-purchase-request-data') }}',
+                ajax: {
+                    url: '{{ route('crm-purchase-request-data') }}',
+                    data: function(d) {
+                        const statusFilter = $('.status-column-filter').val();
+                        if (statusFilter) {
+                            d.status = statusFilter;
+                        }
+                    }
+                },
                 order: [[0, 'desc']], // Order by PR Number column (index 0) descending
                 columns: [{
                         data: 'pr_number',
@@ -1088,6 +1128,13 @@
                         }
                     }
                 });
+            });
+
+            // Handle Status filter change
+            $('.status-column-filter').on('change', function() {
+                if ($.fn.DataTable.isDataTable('#pr-table')) {
+                    $('#pr-table').DataTable().ajax.reload();
+                }
             });
         });
     </script>

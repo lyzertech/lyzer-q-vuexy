@@ -54,7 +54,17 @@ class CrmPurchaseRequest extends Controller
     public function purchase_request_data(Request $request)
     {
         $query = crm_purchase_request::orderBy('id_purchase_request', 'desc');
-        
+
+        // Filter by brand if provided
+        if ($request->filled('brand') && $request->brand) {
+            $query->where('brand', $request->brand);
+        }
+
+        // Filter by status if provided
+        if ($request->filled('status') && $request->status) {
+            $query->where('status', $request->status);
+        }
+
         // Filter by principal_po_number if requested (without delivery date)
         if ($request->has('has_principal_po') && $request->has_principal_po) {
             $query->whereNotNull('principal_po_number')

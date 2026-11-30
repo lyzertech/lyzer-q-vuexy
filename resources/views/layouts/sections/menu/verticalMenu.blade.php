@@ -44,7 +44,7 @@
                 $menusToDisplay = $menuData[0]->menuSchTeacher;
             } elseif (in_array(strtolower(auth()->user()->name), ['david'])) {
                 $menusToDisplay = $menuData[0]->David;
-            } elseif (in_array(strtolower(auth()->user()->name), ['dika', 'heri'])) {
+            } elseif (in_array(strtolower(auth()->user()->name), ['dika', 'heri go'])) {
                 $menusToDisplay = $menuData[0]->HeriDika;
             } else {
                 $menusToDisplay = $menuData[0]->menu;

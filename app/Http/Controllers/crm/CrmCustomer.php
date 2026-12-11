@@ -18,11 +18,22 @@ class CrmCustomer extends Controller
     $total_customers = crm_customer::distinct('company')->count('company');
     // $new_customers = crm_customer::where('created_at', '>=', now()->subMonth())->count();
     $total_purchasing_aii = crm_customer::whereIn('sales', ['David', 'Heri go', 'Dika', 'Vicha', 'Julia'])->count();
-    $total_purchasing_sep = crm_customer::whereIn('sales', ['Bambang Tri', 'Eka', 'Setia', 'Fitri'])->count();
+    $total_purchasing_sep = crm_customer::whereIn('sales', ['Bambang Tri', 'Rizky', 'Eka', 'Setia', 'Fayza', 'Fitri'])->count();
 
-    $customOrder = ['David', 'Vicha', 'Heri Go', 'Dika'];
+    $customOrder = ['Bambang Tri', 'Rizky', 'Eka', 'Setia', 'Fayza', 'Fitri', 'David', 'Vicha', 'Heri Go', 'Dika'];
+
     $sales_distribution = crm_customer::select('sales', DB::raw('count(*) as total_customers'))
       ->groupBy('sales')
+      // ->orderBy('sales', 'asc')
+      ->get()
+      ->sortBy(function ($item) use ($customOrder) {
+          return array_search($item->sales, $customOrder);
+      })
+      ->values();
+
+    $company_distribution = crm_customer::select('sales', DB::raw('COUNT(DISTINCT company) as total_customers'))
+      ->groupBy('sales')
+      // ->orderBy('sales', 'asc')
       ->get()
       ->sortBy(function ($item) use ($customOrder) {
           return array_search($item->sales, $customOrder);
@@ -32,6 +43,7 @@ class CrmCustomer extends Controller
     $area_distribution = crm_customer::select('area', DB::raw('count(*) as total_customers'))
       ->groupBy('area')
       ->get();
+
     $area_distribution = DB::table('crm_customer as c1')
       ->select('c1.area', DB::raw('COUNT(DISTINCT c1.company) as value'))
       ->whereIn('c1.id_customer', function ($query) {
@@ -59,7 +71,7 @@ class CrmCustomer extends Controller
         return $formatted;
     });
 
-    return view('content.digitize.crm.crm-customer', compact('total_customers', 'total_purchasing_aii', 'total_purchasing_sep', 'sales_distribution', 'area_distribution', 'sales_list', 'company_list'));
+    return view('content.digitize.crm.crm-customer', compact('total_customers', 'total_purchasing_aii', 'total_purchasing_sep', 'sales_distribution', 'company_distribution', 'area_distribution', 'sales_list', 'company_list'));
   }
   public function customer_data()
   {
